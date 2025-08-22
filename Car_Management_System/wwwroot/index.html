@@ -1,0 +1,208 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Car Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        form {
+            background-color: #fff;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            max-width: 500px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+            button:hover {
+                background-color: #0056b3;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        @media (max-width: 600px) {
+            form, table {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h2>Add New Car</h2>
+    <form id="carForm">
+        <label for="brand">Brand:</label>
+        <input type="text" id="brand" name="brand" required>
+
+        <label for="model">Model:</label>
+        <input type="text" id="model" name="model" required>
+
+        <label for="price">Price:</label>
+        <input type="number" id="price" name="price" required>
+
+        <label for="year">Year:</label>
+        <input type="number" id="year" name="year" required>
+
+        <label for="ownerId">Owner:</label>
+        <select id="ownerId" name="ownerId" required>
+            <option value="">--Select Owner--</option>
+        </select>
+
+        <button type="submit">Add Car</button>
+    </form>
+
+    <h2>Car List</h2>
+    <table id="carTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Brand</th>
+                <th>Model</th>
+                <th>Price</th>
+                <th>Year</th>
+                <th>Owner</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const API_BASE = "https://localhost:8080/api";
+
+        async function loadOwners() {
+            try {
+                const response = await fetch(`${API_BASE}/Owner`);
+                const owners = await response.json();
+
+                const dropdown = document.getElementById("ownerId");
+                dropdown.innerHTML = '<option value="">--Select Owner--</option>';
+
+                owners.forEach(o => {
+                    const option = document.createElement("option");
+                    option.value = o.id;
+                    option.textContent = `${o.name} (${o.email})`;
+                    dropdown.appendChild(option);
+                });
+            } catch (err) {
+                console.error("Error loading owners:", err);
+            }
+        }
+
+        async function loadCars() {
+            try {
+                const response = await fetch(`${API_BASE}/Cars`);
+                const cars = await response.json();
+
+                const tbody = document.querySelector("#carTable tbody");
+                tbody.innerHTML = "";
+
+                cars.forEach(c => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                            <td>${c.id}</td>
+                            <td>${c.brand}</td>
+                            <td>${c.model}</td>
+                            <td>${c.price}</td>
+                            <td>${c.year}</td>
+                            <td>${c.owner?.name || "N/A"}</td>
+                        `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Error loading cars:", err);
+            }
+        }
+
+        document.getElementById("carForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const carData = {
+                brand: document.getElementById("brand").value,
+                model: document.getElementById("model").value,
+                price: parseFloat(document.getElementById("price").value),
+                year: parseInt(document.getElementById("year").value),
+                ownerId: parseInt(document.getElementById("ownerId").value)
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/Cars`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(carData)
+                });
+
+                if (response.ok) {
+                    alert("Car added successfully!");
+                    this.reset();
+                    loadCars();
+                } else {
+                    const errText = await response.text();
+                    alert("Error adding car: " + errText);
+                }
+            } catch (err) {
+                console.error("Error adding car:", err);
+            }
+        });
+
+        loadOwners();
+        loadCars();
+    </script>
+</body>
+</html>
